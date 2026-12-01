@@ -173,17 +173,6 @@ a timestamp, then JSON-RPC calls encrypted with AES-128-CBC keyed from the token
 a MIoT spec (service/property numbers); the ones used here are listed in [SPEC.md](https://github.com/ManeFunction/kettle-x2p-cli/blob/main/SPEC.md). The client is a few hundred
 lines of standard-library Python, including its own AES, and handles re-handshakes and timestamp drift by itself.
 
-## Development
-
-```bash
-python3 -m venv .venv && .venv/bin/pip install -e .
-.venv/bin/python -m unittest discover -s tests -v
-```
-
-The tests run against a fake kettle on the loopback interface that speaks the real wire format; nothing touches a
-real device. The release workflow checks that the tag matches `src/kettle/__init__.py`, builds the package and
-publishes it to PyPI and creates the GitHub release; the Homebrew formula is bumped automatically.
-
 ## Credits
 
 - [python-miio](https://github.com/rytilahti/python-miio) for documenting the miio protocol.
