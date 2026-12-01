@@ -5,15 +5,23 @@ Terminal: boil, heat to a temperature, keep warm for up to 24 hours, check the s
 your own Wi-Fi, directly to the kettle - no Xiaomi Home app and no cloud connection when you use it.
 
 ```
-$ kettle warm 80 --keep 2
-warm to 80 C and keep warm at 80 C for 2 h: water at 41 C, idle, no fault (0).
-Start heating? [y/N] y
-status: water at 41 C, heating to 80 C, no fault (0).
+brew install manefunction/tap/kettle-x2p-cli
+```
+
+```
+pip install kettle-x2p-cli
 ```
 
 Written for the EU model (BHR9107EU, `xiaomi.kettle.v20`, 1.7 L, 1800 W), tested on firmware `2.2.7_0016`.
 It has no dependencies except Python itself. This is the standalone tool and a documented protocol reference ([SPEC.md](https://github.com/ManeFunction/kettle-x2p-cli/blob/main/SPEC.md))
 made just for fun... or not. Setting a kettle right from the Terminal while working is pretty neat, actually :)
+
+```
+$ kettle warm 80 --keep 2
+warm to 80 C and keep warm at 80 C for 2 h: water at 41 C, idle, no fault (0).
+Start heating? [y/N] y
+status: water at 41 C, heating to 80 C, no fault (0).
+```
 
 ## Features
 
@@ -74,7 +82,7 @@ low-water condition only shows up as a fault code. Heat water remotely only when
     - You are perfect, you can use the app with `kettle` from any folder in your system.
 2) **brew (Recommended for Mac and Linux users)**
     - Type `brew tap manefunction/tap` in your Terminal to add my custom tap (app source) to your brew sources,
-      if you haven't already.
+      if you haven't already, and trust it with `brew trust manefunction/tap`.
     - Type `brew install kettle-x2p-cli` to install the application itself.
     - Verify the installation with `kettle --version`.
     - You are perfect, you can use the app with `kettle` from any folder in your system.
