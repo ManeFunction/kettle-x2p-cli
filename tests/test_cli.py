@@ -1,4 +1,7 @@
+import contextlib
+import io
 import json
+import socket
 import unittest
 from unittest import mock
 
@@ -331,6 +334,73 @@ class FindTests(DeviceCase):
             code, out, _ = self.cli("find", "--subnet", "127.0.0")
         self.assertEqual(code, 0)
         self.assertEqual(config.load_config()["ip"], "127.0.0.1")
+
+
+class FindPromptTests(DeviceCase):
+    """A command that gets no reply at the saved IP offers `kettle find`, then tries again at the new IP."""
+
+    def setUp(self):
+        super().setUp()
+        config.save_config({"ip": "10.0.0.9", "token": TOKEN.hex(), "did": DID, "model": "xiaomi.kettle.v20"})
+        real_init = cli.MiioClient.__init__
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
+            probe.bind(("127.0.0.1", 0))
+            closed_port = probe.getsockname()[1]
+
+        def init(client, ip, token=None, timeout=3.0, retries=3, port=None, debug=False):
+            real_init(client, ip, token, 0.2, 1, debug=debug)
+            if ip != "127.0.0.1":  # the old IP: nobody answers there (kept off the real network)
+                client.ip, client.port = "127.0.0.1", closed_port
+
+        real_discover = cli.discover
+        for patcher in (mock.patch.object(cli.MiioClient, "__init__", init),
+                        mock.patch.object(cli, "discover",
+                                          lambda base: real_discover("127.0.0", wait=0.5, port=self.dev.port)),
+                        mock.patch.object(cli.sys.stdin, "isatty", return_value=True)):
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def run_saved(self, *argv, answer="y"):
+        out, err = io.StringIO(), io.StringIO()
+        prompts = []
+
+        def fake_input(prompt=""):
+            prompts.append(prompt)
+            return answer
+
+        code = 0
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err), \
+                mock.patch("builtins.input", fake_input):
+            try:
+                cli.main(list(argv))
+            except SystemExit as e:
+                code = e.code if isinstance(e.code, int) else 1
+        return code, out.getvalue(), err.getvalue(), prompts
+
+    def test_yes_finds_the_kettle_and_runs_the_command(self):
+        code, out, err, prompts = self.run_saved("boil", "--yes")
+        self.assertEqual(code, 0, err)
+        self.assertEqual(len(prompts), 1)
+        self.assertIn("Run `kettle find`?", prompts[0])
+        self.assertIn("[y/N]", prompts[0])
+        self.assertEqual(config.load_config()["ip"], "127.0.0.1")
+        self.assertEqual(len(self.dev.writes), 1)
+
+    def test_no_leaves_the_config_alone(self):
+        code, _, _, prompts = self.run_saved("status", answer="")
+        self.assertEqual(code, 1)
+        self.assertEqual(len(prompts), 1)
+        self.assertEqual(config.load_config()["ip"], "10.0.0.9")
+
+    def test_without_a_terminal_it_only_hints(self):
+        with mock.patch.object(cli.sys.stdin, "isatty", return_value=False):
+            code, _, err, prompts = self.run_saved("warm", "70", "--yes")
+        self.assertEqual((code, prompts), (1, []))
+        self.assertIn("kettle find", err)
+
+    def test_not_offered_for_an_ip_given_on_the_command_line(self):
+        code, _, _, prompts = self.run_saved("--ip", "10.0.0.9", "status")
+        self.assertEqual((code, prompts), (1, []))
 
 
 if __name__ == "__main__":

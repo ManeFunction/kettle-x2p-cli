@@ -170,7 +170,7 @@ class MiioClient:
             except (MiioError, ValueError, OSError) as e:  # timeout, bad checksum, stale stamp, no route...
                 last = e
                 self.did = None
-        raise MiioError(f"{method} failed after {self.retries} attempts: {last}")
+        raise MiioError(f"{method} failed after {self.retries} attempts: {last}") from last
 
     # --- MIoT helpers -------------------------------------------------
     def get_properties(self, props: list[tuple[int, int]]) -> list[dict]:

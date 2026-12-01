@@ -10,7 +10,7 @@ import textwrap
 import time
 
 from . import config, style, version
-from .miio import MiioClient, MiioError, MiioRpcError, discover, local_subnet
+from .miio import MiioClient, MiioError, MiioRpcError, MiioTimeout, discover, local_subnet
 from .style import code, coded, field, paint
 
 EXPECTED_MODEL = "xiaomi.kettle.v20"
@@ -450,6 +450,39 @@ def run_command(args) -> None:
     COMMANDS[args.cmd](args)
 
 
+# commands that talk to the kettle at its saved IP; when it does not answer they offer `kettle find`
+DEVICE_COMMANDS = ("hello", "info", "status", "boil", "warm", "cancel", "stop")
+
+
+def unreachable(e: BaseException) -> bool:
+    """No reply at all (timeout, no route), as opposed to a reply we did not like."""
+    while e is not None:
+        if isinstance(e, MiioTimeout) or (isinstance(e, OSError) and not isinstance(e, MiioError)):
+            return True
+        e = e.__cause__
+    return False
+
+
+def offer_find(args, e: Exception) -> bool:
+    """The kettle did not answer at its saved IP: offer to run `kettle find`. True if it was found again."""
+    cfg = config.load_config()
+    if args.cmd not in DEVICE_COMMANDS or args.ip or not cfg.get("ip") or not cfg.get("did") or not unreachable(e):
+        return False
+    if not sys.stdin.isatty():
+        print(code("If the kettle's IP changed, run `kettle find`."), file=sys.stderr)
+        return False
+    question = f"No kettle at {cfg['ip']}. Run `kettle find`?"
+    try:
+        answer = input(style.prompt(question, "bold", "yellow") + style.prompt(" [y/N] ", "dim"))
+    except (EOFError, KeyboardInterrupt):
+        print()
+        return False
+    if answer.strip().lower() != "y":
+        return False
+    cmd_find(argparse.Namespace(subnet=None))
+    return True
+
+
 KEEP_HELP = (f"then keep warm at TEMP C ({TEMP_MIN}-{TEMP_MAX}) for TIME hours ({KEEP_MIN_LO // 60}-{KEEP_MIN_HI // 60}, "
              f"e.g. 1.5 or 1:30); TEMP defaults to the heating target, TIME to {KEEP_MIN_LO // 60}. "
              f"Without it the kettle stops after heating")
@@ -667,14 +700,23 @@ def main(argv=None):
         if not config.load_config().get("token"):
             print(f"\n{paint('First time here?', 'bold', 'yellow')} " + code("Run `kettle setup`."))
         return
-    try:
-        run_command(args)
-    except KettleError as e:
-        print(style.error(e), file=sys.stderr)
-        sys.exit(e.code)
-    except (MiioError, OSError) as e:
-        print(style.error(e), file=sys.stderr)
-        sys.exit(1)
+    for retry in (False, True):  # once more after `kettle find` found the kettle at a new IP
+        try:
+            run_command(args)
+            return
+        except KettleError as e:
+            print(style.error(e), file=sys.stderr)
+            sys.exit(e.code)
+        except (MiioError, OSError) as e:
+            print(style.error(e), file=sys.stderr)
+            if retry:
+                sys.exit(1)
+            try:
+                if not offer_find(args, e):
+                    sys.exit(1)
+            except KettleError as find_error:
+                print(style.error(find_error), file=sys.stderr)
+                sys.exit(find_error.code)
 
 
 if __name__ == "__main__":

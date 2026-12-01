@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+### Added
+- When a command (`boil`, `warm`, `cancel`, `status`, `info`, `hello`) gets no reply from the kettle at its saved IP,
+  it asks `Run kettle find? [y/N]`. On `y` it searches the network for the kettle, saves the new IP and runs the
+  command again. Without a terminal it only prints the hint. Not asked when `--ip` is given.
 
 ## [1.4.1] - 2026-11-08
 ### Changed
