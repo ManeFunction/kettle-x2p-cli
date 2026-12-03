@@ -1,20 +1,19 @@
 # kettle
 
 Control your [Xiaomi Smart Kettle 2 Pro](https://www.mi.com/global/product/xiaomi-smart-kettle-2-pro/) from the
-Terminal: boil, heat to a temperature, keep warm for up to 24 hours, check the state or stop it. Everything runs over
-your own Wi-Fi, directly to the kettle - no Xiaomi Home app and no cloud connection when you use it.
+terminal: boil, heat to a temperature, keep warm for up to 24 hours, check the state or stop it. kettle talks to the
+kettle directly over your own Wi-Fi. Once set up, it needs no Xiaomi Home app and no cloud.
 
 ```
 brew install manefunction/tap/kettle-x2p-cli
 ```
-
 ```
 pip install kettle-x2p-cli
 ```
 
-Written for the EU model (BHR9107EU, `xiaomi.kettle.v20`, 1.7 L, 1800 W), tested on firmware `2.2.7_0016`.
-It has no dependencies except Python itself. This is the standalone tool and a documented protocol reference ([SPEC.md](https://github.com/ManeFunction/kettle-x2p-cli/blob/main/SPEC.md))
-made just for fun... or not. Setting a kettle right from the Terminal while working is pretty neat, actually :)
+I wrote it for the EU model (BHR9107EU, `xiaomi.kettle.v20`, 1.7 L, 1800 W) and tested it on firmware `2.2.7_0016`.
+It needs nothing but Python. The repo is both the tool and a documented protocol reference ([SPEC.md](https://github.com/ManeFunction/kettle-x2p-cli/blob/main/SPEC.md)).
+I made it for fun, but setting a kettle from the terminal while working turned out pretty neat :)
 
 ```
 $ kettle warm 80 --keep 2
@@ -61,48 +60,43 @@ Go after the command, e.g. `kettle warm 70 --dry-run`. `kettle <command> --help`
 `--yes`, `--verbose`, `--dry-run`, `--timeout` and `--debug` can also be given to `kettle shell`, then they apply to every command typed in it.
 
 **Safety.** Heating commands refuse to start unless the kettle is a `xiaomi.kettle.v20`, idle, on its base and
-reporting no fault, and a status read that fails or is unclear never starts anything. They ask `y/N` (add `--verbose`
-to see exactly what they will send) (without a terminal, `--yes` is required). This model has no water-level reading, so a
-low-water condition only shows up as a fault code. Heat water remotely only when you know the kettle has water in it.
+reporting no fault. A status read that fails or is unclear never starts anything. They ask `y/N` first; add
+`--verbose` to see exactly what they will send. Without a terminal, `--yes` is required. This model has no water-level
+reading, so low water only shows up as a fault code. Heat water remotely only when you know the kettle has water in it.
 
 ## Installation
 
-**kettle** is available from a variety of sources.
-`pip` or `brew` is recommended, because they have a convenient way to manage updates automatically.
+Install **kettle** with `brew` or `pip` if you can: they also keep it up to date.
 
-1) **pip (Recommended for everyone with a Python environment)**
-    - You can check if you have Python installed by running `python --version` in the Terminal or cmd.
-    - For Mac and Linux users, there is a high chance that you already have Python installed on your system.
-    - For Windows users, you can download Python from the [official website](https://www.python.org/downloads/).
-      The tool is built and tested for macOS and Linux; it should work on Windows too, but that is untested.
-    - After confirmation, install **kettle** through the [PyPI](https://pypi.org/project/kettle-x2p-cli) package
-      manager, typing `pip install kettle-x2p-cli` in the Terminal. For Mac users, you may need to use `pip3`
-      instead of `pip`.
+1) **brew (Recommended for Mac and Linux users)**
+    - Run `brew tap manefunction/tap && brew trust manefunction/tap` in your terminal to add my tap (app source), if you haven't already.
+    - Run `brew install kettle-x2p-cli` to install the app.
     - Verify the installation with `kettle --version`.
-    - You are perfect, you can use the app with `kettle` from any folder in your system.
-2) **brew (Recommended for Mac and Linux users)**
-    - Type `brew tap manefunction/tap` in your Terminal to add my custom tap (app source) to your brew sources,
-      if you haven't already, and trust it with `brew trust manefunction/tap`.
-    - Type `brew install kettle-x2p-cli` to install the application itself.
+    - That's it: run `kettle` from any folder.
+2) **pip (Recommended for everyone with a Python environment)**
+    - Check that you have Python 3.10 or newer: run `python --version` in your terminal. Mac and Linux usually have it
+      already; on Windows, get it from the [official website](https://www.python.org/downloads/).
+    - Run `pip install kettle-x2p-cli` to install the app from [PyPI](https://pypi.org/project/kettle-x2p-cli). On a
+      Mac you may need `pip3` instead of `pip`. Newer systems may ask you to use a virtual environment; then run
+      `pipx install kettle-x2p-cli` instead. The package is called `kettle-x2p-cli`; the command is `kettle`.
     - Verify the installation with `kettle --version`.
-    - You are perfect, you can use the app with `kettle` from any folder in your system.
-3) **Python package (manual installation, for advanced users)**
-    - Clone the repository or download the source code from GitHub.
-    - Go to the folder with the code in your Terminal.
-    - Run `pip install .` to install `kettle` to your system.
-    - Run `kettle --version` to verify the install.
-4) **Ready-to-use Windows binary (for Windows users without Python)**
+    - That's it: run `kettle` from any folder.
+3) **Ready-to-use Windows binary (for Windows users without Python)**
     - Download `kettle.exe` from the [GitHub Releases](https://github.com/ManeFunction/kettle-x2p-cli/releases) page.
-    - Since it isn't code-signed, Windows SmartScreen may warn about an unrecognized publisher the first time
-      you run it — click "More info" → "Run anyway" to proceed.
-    - Open Command Prompt or PowerShell, `cd` to the folder with `kettle.exe`, and run `.\kettle.exe --version`
-      to verify it works.
-    - You are perfect, you can use the app with `.\kettle.exe`. The binary is built automatically for each release;
-      CI only checks that it starts and reports the right version, so the Windows build is less tested than macOS and Linux.
+    - It isn't code-signed, so the first time you run it, Windows SmartScreen may warn about an unrecognized
+      publisher. Click "More info" → "Run anyway".
+    - In Command Prompt or PowerShell, `cd` to the folder with `kettle.exe` and run `.\kettle.exe --version`.
+    - That's it: run `.\kettle.exe` from that folder.
+4) **From source (for advanced users)**
+    - Clone the repository or download the source code from GitHub.
+    - Go to the folder with the code in your terminal and run `pip install .`
+    - Verify the installation with `kettle --version`.
 
-Updates arrive with `pip install --upgrade kettle-x2p-cli` or `brew upgrade`. Your saved kettle settings live outside the install
-(`~/.config/kettle/`), so upgrading or reinstalling never loses them. (`pip` may ask you to use a virtual environment or `pipx` on newer
-systems; `pipx install kettle-x2p-cli` is a good fit for a command line tool.)
+I built and tested kettle on macOS and Linux. It should work on Windows too, but I haven't tested it there: CI only
+checks that the Windows binary starts and reports the right version.
+
+Update it with `pip install --upgrade kettle-x2p-cli` or `brew upgrade`. kettle keeps your settings in
+`~/.config/kettle/`, outside the install, so upgrading or reinstalling never loses them.
 
 ## First-time setup
 
@@ -173,16 +167,20 @@ a timestamp, then JSON-RPC calls encrypted with AES-128-CBC keyed from the token
 a MIoT spec (service/property numbers); the ones used here are listed in [SPEC.md](https://github.com/ManeFunction/kettle-x2p-cli/blob/main/SPEC.md). The client is a few hundred
 lines of standard-library Python, including its own AES, and handles re-handshakes and timestamp drift by itself.
 
-## Credits
+## Notes
+
+kettle is an unofficial project and is not affiliated with Xiaomi.
+
+## Special thanks
 
 - [python-miio](https://github.com/rytilahti/python-miio) for documenting the miio protocol.
 - [Xiaomi Cloud Tokens Extractor](https://github.com/PiotrMachowski/Xiaomi-Cloud-Tokens-Extractor) by Piotr Machowski.
-- [miot-spec.org](https://home.miot-spec.com/) for the device specs, and username-ardrey for
-  [Xiaomi Smart Kettle integration for Home Assistant](https://github.com/username-andrey/xiaomi-smart-kettle-ha),
-  which shows how this model is started.
+- [miot-spec.org](https://home.miot-spec.com/) for the device specs, and username-andrey for
+  [Xiaomi Smart Kettle integration for Home Assistant](https://github.com/username-andrey/xiaomi-smart-kettle-ha).
 
-This is an unofficial project and is not affiliated with Xiaomi.
+## Author
 
+kettle is made by Ilia Petrov-Komotskii ([Mane Function](https://github.com/ManeFunction)). If you like it, you can [support me on GitHub Sponsors](https://github.com/sponsors/ManeFunction).
 
 ## Repository info
 
