@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.4.3] - 2026-12-09
+### Added
+- Added some recommendations if 'kettle find' can't find a kettle, but should.
+  For example, after re-connect and IP change.
+
 ## [1.4.2] - 2026-12-02
 ### Added
 - When a command (`boil`, `warm`, `cancel`, `status`, `info`, `hello`) gets no reply from the kettle at its saved IP,

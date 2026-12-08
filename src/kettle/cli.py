@@ -378,7 +378,7 @@ def cmd_find(args):
     print(f"sweeping {paint(f'{base}.0/24', 'cyan')} for device id {paint(did, 'bold')} ...")
     found = next((ip for ip, d in discover(base) if d == did), None)
     if not found:
-        die("device not found; is it online and on the same Wi-Fi/LAN as this computer?")
+        die("device not found; is it online and on the same Wi-Fi/LAN as this computer?\nTry use the kettle with a Xiaomi Home app once, then 'kettle find' again.")
     cfg["ip"] = found
     config.save_config(cfg)
     print(f"{paint('found', 'bold', 'green')} at {paint(found, 'cyan')}, saved to config. "
