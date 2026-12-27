@@ -14,6 +14,9 @@ from .style import paint
 PORT = 54321
 MAGIC = 0x2131
 HELLO = bytes.fromhex("21310020") + b"\xff" * 28
+DISCOVER_WAIT = 20.0  # seconds
+SWEEP_BATCH = 16      # hellos sent in a row before listening
+SWEEP_GAP = 0.2       # seconds to listen after each batch
 
 
 class MiioError(Exception):
@@ -196,26 +199,42 @@ def local_subnet() -> str:
         s.close()
 
 
-def discover(base: str, wait: float = 4.0, port: int = PORT) -> list:
-    """Hello-sweep BASE.1-254; returns [(ip, did)] for every miio device that answers."""
+def discover(base: str, wait: float = DISCOVER_WAIT, port: int = PORT, did: int | None = None) -> list:
+    """Sweep BASE.1-254 with hellos for WAIT seconds; returns [(ip, did)] for every miio device that answers.
+
+    An idle device can miss a hello, so the sweep repeats until WAIT is over. With `did` it stops
+    as soon as that device answers."""
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-    sock.settimeout(0.3)
-    found = {}
-    try:
-        for host in range(1, 255):
-            try:
-                sock.sendto(HELLO, (f"{base}.{host}", port))
-            except OSError:
-                continue
-        deadline = time.monotonic() + wait
-        while time.monotonic() < deadline:
+    found: dict[str, int] = {}
+    deadline = time.monotonic() + wait
+
+    def listen(seconds: float) -> None:
+        end = min(time.monotonic() + seconds, deadline)
+        while did not in found.values() and (left := end - time.monotonic()) > 0:
+            sock.settimeout(left)
             try:
                 data, addr = sock.recvfrom(4096)
                 found[addr[0]] = parse_packet(data)[1]
             except socket.timeout:
+                return
+            except (MiioError, OSError):
                 continue
-            except MiioError:
+
+    try:
+        host = sent = 0
+        while did not in found.values() and time.monotonic() < deadline:
+            sock.settimeout(SWEEP_GAP)
+            try:
+                sock.sendto(HELLO, (f"{base}.{host + 1}", port))
+            except socket.timeout:  # send queue is full of unresolved addresses: same host again later
+                listen(SWEEP_GAP)
                 continue
+            except OSError:
+                pass  # this address is unreachable now; the next pass tries it again
+            host = (host + 1) % 254
+            sent += 1
+            if sent % SWEEP_BATCH == 0 or host == 0:
+                listen(SWEEP_GAP)
     finally:
         sock.close()
     return sorted(found.items(), key=lambda kv: tuple(int(p) for p in kv[0].split(".")))

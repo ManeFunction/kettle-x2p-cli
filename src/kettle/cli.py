@@ -10,7 +10,7 @@ import textwrap
 import time
 
 from . import config, style, version
-from .miio import MiioClient, MiioError, MiioRpcError, MiioTimeout, discover, local_subnet
+from .miio import DISCOVER_WAIT, MiioClient, MiioError, MiioRpcError, MiioTimeout, discover, local_subnet
 from .style import code, coded, field, paint
 
 EXPECTED_MODEL = "xiaomi.kettle.v20"
@@ -375,8 +375,9 @@ def cmd_find(args):
     did = cfg.get("did") or die("no saved device id; run `kettle setup` first")
     base = (args.subnet.rsplit(".", 1)[0] if args.subnet and args.subnet.count(".") == 3
             else args.subnet) or local_subnet()
-    print(f"sweeping {paint(f'{base}.0/24', 'cyan')} for device id {paint(did, 'bold')} ...")
-    found = next((ip for ip, d in discover(base) if d == did), None)
+    print(f"sweeping {paint(f'{base}.0/24', 'cyan')} for device id {paint(did, 'bold')} "
+          f"(up to {DISCOVER_WAIT:.0f} s) ...")
+    found = next((ip for ip, d in discover(base, did=did) if d == did), None)
     if not found:
         die("device not found; is it online and on the same Wi-Fi/LAN as this computer?\nTry use the kettle with a Xiaomi Home app once, then 'kettle find' again.")
     cfg["ip"] = found

@@ -330,7 +330,7 @@ class FindTests(DeviceCase):
     def test_find_saves_the_ip(self):
         config.save_config({"ip": "10.0.0.9", "token": TOKEN.hex(), "did": DID, "model": "m"})
         real = cli.discover
-        with mock.patch.object(cli, "discover", lambda base: real("127.0.0", wait=0.5, port=self.dev.port)):
+        with mock.patch.object(cli, "discover", lambda base, did: real("127.0.0", wait=0.5, port=self.dev.port, did=did)):
             code, out, _ = self.cli("find", "--subnet", "127.0.0")
         self.assertEqual(code, 0)
         self.assertEqual(config.load_config()["ip"], "127.0.0.1")
@@ -355,7 +355,8 @@ class FindPromptTests(DeviceCase):
         real_discover = cli.discover
         for patcher in (mock.patch.object(cli.MiioClient, "__init__", init),
                         mock.patch.object(cli, "discover",
-                                          lambda base: real_discover("127.0.0", wait=0.5, port=self.dev.port)),
+                                          lambda base, did: real_discover(
+                                              "127.0.0", wait=0.5, port=self.dev.port, did=did)),
                         mock.patch.object(cli.sys.stdin, "isatty", return_value=True)):
             patcher.start()
             self.addCleanup(patcher.stop)

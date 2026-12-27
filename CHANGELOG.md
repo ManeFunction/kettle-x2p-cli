@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+### Fixed
+- `kettle find` could miss a kettle that was online, because it asked every address only once, and an idle kettle
+  doesn't always answer the first time. Now it keeps asking for up to 20 seconds and stops as soon as the kettle
+  answers. `kettle setup` searches for the full 20 seconds, because it doesn't know yet which device is yours.
+- The search could also silently skip some addresses when the send queue was full. Now it sends to them again.
 
 ## [1.4.3] - 2026-12-09
 ### Added

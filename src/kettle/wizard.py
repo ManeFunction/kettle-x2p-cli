@@ -11,7 +11,7 @@ import re
 import sys
 
 from . import cli, config
-from .miio import MiioClient, MiioError, discover, local_subnet
+from .miio import DISCOVER_WAIT, MiioClient, MiioError, discover, local_subnet
 from .style import code, paint, prompt
 
 EXTRACTOR_URL = "https://github.com/PiotrMachowski/Xiaomi-Cloud-Tokens-Extractor"
@@ -122,7 +122,7 @@ In its list find {paint('"Xiaomi Smart Kettle 2 Pro"', 'bold')} (model {cli.EXPE
     else:
         base = args.subnet.rsplit(".", 1)[0] if args.subnet and args.subnet.count(".") == 3 else (
             args.subnet or local_subnet())
-        out(f"Looking for Xiaomi devices on {ref(f'{base}.0/24')} (a few seconds)...")
+        out(f"Looking for Xiaomi devices on {ref(f'{base}.0/24')} (about {DISCOVER_WAIT:.0f} seconds)...")
         try:
             devices = discover(base)
         except OSError as e:

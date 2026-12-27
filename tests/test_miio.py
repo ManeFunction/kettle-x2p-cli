@@ -1,5 +1,8 @@
 import hashlib
+import socket
+import time
 import unittest
+from unittest import mock
 
 from helpers import DID, TOKEN, FakeDevice, miio
 
@@ -78,6 +81,38 @@ class DiscoverTests(unittest.TestCase):
     def test_finds_a_responding_device(self):
         dev = FakeDevice()
         self.assertEqual(miio.discover("127.0.0", wait=0.5, port=dev.port), [("127.0.0.1", DID)])
+
+    def test_sweeps_again_when_the_first_hello_is_lost(self):
+        dev = FakeDevice(drop_first=1)
+        with mock.patch.object(miio, "SWEEP_GAP", 0.01):
+            self.assertEqual(miio.discover("127.0.0", wait=5, port=dev.port, did=DID), [("127.0.0.1", DID)])
+
+    def test_stops_as_soon_as_the_wanted_device_answers(self):
+        dev = FakeDevice()
+        start = time.monotonic()
+        self.assertEqual(miio.discover("127.0.0", wait=10, port=dev.port, did=DID), [("127.0.0.1", DID)])
+        self.assertLess(time.monotonic() - start, 5)
+
+    def test_another_device_does_not_end_the_search(self):
+        dev = FakeDevice()
+        start = time.monotonic()
+        self.assertEqual(miio.discover("127.0.0", wait=0.5, port=dev.port, did=DID + 1), [("127.0.0.1", DID)])
+        self.assertGreaterEqual(time.monotonic() - start, 0.5)
+
+    def test_a_full_send_queue_does_not_skip_the_address(self):
+        sent = []
+
+        class FullQueueSocket(socket.socket):
+            def sendto(self, data, addr):
+                sent.append(addr[0])
+                if len(sent) in (3, 4):
+                    raise socket.timeout("timed out")
+                return len(data)
+
+        with mock.patch.object(miio.socket, "socket", FullQueueSocket), \
+                mock.patch.object(miio, "SWEEP_GAP", 0.01):
+            miio.discover("127.0.0", wait=0.3)
+        self.assertEqual(sent[:6], [f"127.0.0.{n}" for n in (1, 2, 3, 3, 3, 4)])
 
 
 if __name__ == "__main__":
