@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+
+## [1.4.4] - 2026-12-27
 ### Fixed
 - `kettle find` could miss a kettle that was online, because it asked every address only once, and an idle kettle
   doesn't always answer the first time. Now it keeps asking for up to 20 seconds and stops as soon as the kettle
